@@ -82,6 +82,12 @@ a{color:inherit}
 .seg button{flex:1;padding:0 16px;border-radius:8px 0 0 8px}
 .seg button+button{border-radius:0 8px 8px 0;border-left:0}
 #att{min-height:32px;padding:0 12px;margin-left:6px;font-size:14px;color:var(--ink)}
+#conf{border:2px solid var(--ink);border-radius:8px;padding:14px;margin-top:16px}
+#conf div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#conf input{flex:1 1 220px;font:inherit;min-height:48px;padding:0 12px;border:1px solid var(--mut);border-radius:8px;background:var(--bg);color:var(--ink)}
+#conf button{min-height:48px;padding:0 24px;background:var(--ink);color:var(--bg)}
+#confErro{margin:8px 0 0}
+#confErro:empty{display:none}
 </style>
 </head>
 <body>
@@ -93,6 +99,11 @@ a{color:inherit}
   </div>
 </div>
 <div id="regra"></div>
+<form id="conf" hidden>
+  <label for="colar"><b>Primeiro acesso neste aparelho</b><br>Cole aqui o link da planilha do Google e toque em Abrir. Só precisa fazer isso uma vez.</label>
+  <div><input id="colar" type="text" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="https://docs.google.com/spreadsheets/..."><button>Abrir</button></div>
+  <p id="confErro" role="alert"></p>
+</form>
 <div id="aviso" role="alert" hidden></div>
 <nav id="meses" aria-label="Meses"></nav>
 <div class="cols">
@@ -173,7 +184,7 @@ async function lerMes(a){
   if(!Object.keys(out).length)throw Error('aba não encontrada');
   return out}
 async function carregar(){
-  if(abas.some(a=>!a.id)){const av=$('aviso');av.hidden=false;av.textContent='Abra pelo seu link pessoal completo: este endereço sozinho não sabe qual planilha ler.';return}
+  if(abas.some(a=>!a.id)){$('conf').hidden=false;$('status').textContent='Falta informar a planilha';return}
   if(carregando)return;carregando=true;$('att').disabled=true;$('att').textContent='Atualizando…';
   const r=await Promise.allSettled(abas.map(lerMes));
   const falhas=[];
@@ -268,6 +279,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now(
 addEventListener('pageshow',e=>{if(e.persisted)carregar()});
 addEventListener('online',()=>carregar());
 setInterval(()=>{if(!document.hidden)carregar()},ATUALIZAR_MS);
+$('conf').addEventListener('submit',e=>{e.preventDefault();
+  const t=$('colar').value.trim(),id=(t.match(/\/d\/([\w-]{20,})/)||t.match(/planilha\d{4}=([\w-]{20,})/)||t.match(/^([\w-]{20,})$/)||[])[1];
+  if(!id){$('confErro').textContent='Não reconheci esse link. Copie o endereço da planilha inteiro e cole de novo.';return}
+  const pl=(t.match(/plantao=(\d{4}-\d{2}-\d{2})/)||[])[1],faltam=PLANILHAS.filter(p=>abas.some(a=>a.ano===p.ano&&!a.id));
+  location.hash=faltam.map(p=>'planilha'+p.ano+'='+id).join('&')+(pl?'&plantao='+pl:'')}); // a troca do hash recarrega a página
 desenhar();carregar();
 }
 </script>
